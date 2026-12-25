@@ -1,4 +1,4 @@
-html_content = r'''<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -11,6 +11,7 @@ html_content = r'''<!DOCTYPE html>
     <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
     <style>
         :root {
+            color-scheme: dark;
             --bg: #050507;
             --surface: #0b0c10;
             --accent: #5b54f5;
@@ -23,7 +24,13 @@ html_content = r'''<!DOCTYPE html>
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
-        html { scroll-behavior: smooth; }
+        html { scroll-behavior: smooth; overflow-x: hidden; }
+
+        /* Sleek Dark Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #050507; }
+        ::-webkit-scrollbar-thumb { background: rgba(91, 84, 245, 0.45); border-radius: 999px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(91, 84, 245, 0.8); }
 
         body {
             font-family: 'Inter', sans-serif;
@@ -2124,10 +2131,3 @@ html_content = r'''<!DOCTYPE html>
     </script>
 </body>
 </html>
-'''
-
-with open("index.html", "w", encoding="utf-8") as f:
-    f.write(html_content)
-
-print("Saved LockIn index.html cleanly.")
-
