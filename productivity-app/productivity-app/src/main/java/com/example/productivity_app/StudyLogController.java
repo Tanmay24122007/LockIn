@@ -6,6 +6,9 @@ import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/study-logs")
@@ -16,6 +19,32 @@ public class StudyLogController {
 
     public StudyLogController(StudyLogRepository repository) {
         this.repository = repository;
+    }
+
+    @GetMapping("/streak")
+    public Map<String, Object> getStreak(HttpSession session) {
+        String username = (String) session.getAttribute("username");
+        if (username == null) {
+            return Map.of("streak", 0, "studiedToday", false);
+        }
+
+        Set<LocalDate> studyDates = repository.findByUsername(username)
+                .stream()
+                .map(StudyLog::getStudyDate)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        LocalDate today = LocalDate.now();
+        boolean studiedToday = studyDates.contains(today);
+
+        LocalDate checkDate = studiedToday ? today : today.minusDays(1);
+        int streak = 0;
+        while (studyDates.contains(checkDate)) {
+            streak++;
+            checkDate = checkDate.minusDays(1);
+        }
+
+        return Map.of("streak", streak, "studiedToday", studiedToday);
     }
 
     @PostMapping

@@ -985,6 +985,7 @@
             <a href="#timetable" onclick="closeAiHelp()">Timetable</a>
         </div>
         <div class="nav-right" id="navRight" style="display: none;">
+            <span class="user-pill" id="streakBadge" style="background: rgba(249, 115, 22, 0.15); color: #fb923c; border: 1px solid rgba(249, 115, 22, 0.35);">🔥 0d</span
             <button class="ai-help-trigger" onclick="openAiHelp()">
                 <span class="ai-orb">✦</span>
                 <span>AI Help</span>
@@ -1008,6 +1009,12 @@
                 <input type="password" id="authPassword" placeholder="Password (min 4 chars)" required>
                 <button type="submit" id="authSubmitBtn" class="pill-btn" style="width: 100%; padding: 12px;">Sign In</button>
             </form>
+                        </form>
+            <button type="button" class="pill-btn ghost-btn" onclick="continueAsGuest()" style="width: 100%; padding: 12px; margin-top: 10px;">
+                Continue as Guest
+            </button>
+            <div id="authError"></div>
+
             <div id="authError"></div>
         </div>
 
@@ -2128,6 +2135,37 @@
         });
 
         checkSession();
+        async function continueAsGuest() {
+async function loadStreak() {
+    try {
+        // Match this URL to the @RequestMapping in StudyLogController.java
+        const res = await fetch('/api/study-logs/streak');
+        if (!res.ok) return;
+        const data = await res.json();
+        const badge = document.getElementById('streakBadge');
+        if (badge) {
+            badge.textContent = `🔥 ${data.streak} day${data.streak === 1 ? '' : 's'}`;
+            badge.title = data.studiedToday
+                ? 'Locked in today!'
+                : 'Log a study session today to keep your streak alive!';
+        }
+    } catch (err) {
+        console.error('Streak error:', err);
+    }
+}
+
+
+    try {
+        const res = await fetch('/api/auth/guest', { method: 'POST' });
+        const data = await res.json();
+        if (data.success) {
+            location.reload();
+        }
+    } catch (err) {
+        alert('Could not start guest session. Try again.');
+    }
+}
+
     </script>
 </body>
 </html>

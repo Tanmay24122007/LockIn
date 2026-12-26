@@ -1,6 +1,7 @@
 package com.example.productivity_app;
 
 import jakarta.servlet.http.HttpSession;
+
 import org.springframework.web.bind.annotation.*;
 
 import java.nio.charset.StandardCharsets;
@@ -19,6 +20,19 @@ public class AuthController {
     public AuthController(UserRepository userRepository) {
         this.userRepository = userRepository;
     }
+
+    @PostMapping("/guest")
+public Map<String, Object> guestLogin(HttpSession session) {
+    String guestName = "guest_" + (1000 + new java.util.Random().nextInt(9000));
+    while (userRepository.findByUsername(guestName).isPresent()) {
+        guestName = "guest_" + (1000 + new java.util.Random().nextInt(9000));
+    }
+    userRepository.save(new User(guestName, hashPassword("guest_temp_pass")));
+    session.setAttribute("username", guestName);
+    return Map.of("success", true, "username", guestName);
+}
+
+
 
     @PostMapping("/register")
     public Map<String, Object> register(@RequestBody Map<String, String> body, HttpSession session) {
