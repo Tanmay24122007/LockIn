@@ -10,6 +10,37 @@
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
     <style>
+
+         .streak-wrapper {
+    position: relative;
+}
+#streakBadge {
+    cursor: pointer;
+    user-select: none;
+    transition: transform 0.15s ease, background 0.15s ease;
+}
+#streakBadge:hover {
+    transform: translateY(-1px);
+    background: rgba(249, 115, 22, 0.28) !important;
+}
+.streak-popover {
+    display: none;
+    position: absolute;
+    top: calc(100% + 12px);
+    right: 0;
+    width: 540px;
+    max-width: 92vw;
+    z-index: 200;
+}
+.streak-popover.open {
+    display: block;
+}
+.streak-popover .lc-streak-card {
+    margin: 0;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+}
+
+
         /* LeetCode-Style Streak Card */
         .lc-streak-card {
             background: #161b22;
@@ -1083,7 +1114,35 @@
             <a href="#timetable" onclick="closeAiHelp()">Timetable</a>
         </div>
         <div class="nav-right" id="navRight" style="display: none;">
-            <span class="user-pill" id="streakBadge" style="background: rgba(249, 115, 22, 0.15); color: #fb923c; border: 1px solid rgba(249, 115, 22, 0.35);">🔥 0d</span>
+            <div class="streak-wrapper">
+    <button type="button" class="user-pill" id="streakBadge" onclick="toggleStreakPopover(event)" style="background: rgba(249, 115, 22, 0.15); color: #fb923c; border: 1px solid rgba(249, 115, 22, 0.35);">🔥 0d</button>
+
+    <div class="streak-popover" id="streakPopover">
+        <div class="lc-streak-card">
+            <div class="lc-stats-row">
+                <div class="lc-stat-box">
+                    <span class="lc-stat-label">Current Streak</span>
+                    <span class="lc-stat-value" id="lcCurrentStreak">🔥 0 days</span>
+                </div>
+                <div class="lc-stat-box">
+                    <span class="lc-stat-label">Max Streak</span>
+                    <span class="lc-stat-value" id="lcMaxStreak">🏆 0 days</span>
+                </div>
+                <div class="lc-stat-box">
+                    <span class="lc-stat-label">Total Active Days</span>
+                    <span class="lc-stat-value" id="lcActiveDays">📅 0</span>
+                </div>
+            </div>
+
+            <div class="lc-heatmap-wrap">
+                <div class="lc-heatmap" id="lcHeatmap"></div>
+            </div>
+
+            <div class="lc-badges-row" id="lcBadges"></div>
+        </div>
+    </div>
+</div>
+
             <button class="ai-help-trigger" onclick="openAiHelp()">
                 <span class="ai-orb">✦</span>
                 <span>AI Help</span>
@@ -1136,21 +1195,7 @@
             </section>
 
             <!-- LEETCODE-STYLE STUDY STREAK CARD -->
-            <div class="lc-streak-card">
-                <div class="lc-stats-row">
-                    <div class="lc-stat-box">
-                        <span class="lc-stat-label">Current Streak</span>
-                        <span class="lc-stat-value" id="lcCurrentStreak">🔥 0 days</span>
-                    </div>
-                    <div class="lc-stat-box">
-                        <span class="lc-stat-label">Max Streak</span>
-                        <span class="lc-stat-value" id="lcMaxStreak">🏆 0 days</span>
-                    </div>
-                    <div class="lc-stat-box">
-                        <span class="lc-stat-label">Total Active Days</span>
-                        <span class="lc-stat-value" id="lcActiveDays">📅 0</span>
-                    </div>
-                </div>
+            
 
                 <div class="lc-heatmap-wrap">
                     <div class="lc-heatmap" id="lcHeatmap"></div>
@@ -1597,6 +1642,20 @@
                 alert('Could not start guest session. Try again.');
             }
         }
+     
+function toggleStreakPopover(e) {
+    e.stopPropagation();
+    document.getElementById('streakPopover').classList.toggle('open');
+}
+
+document.addEventListener('click', (e) => {
+    const popover = document.getElementById('streakPopover');
+    const wrapper = document.querySelector('.streak-wrapper');
+    if (popover && wrapper && !wrapper.contains(e.target)) {
+        popover.classList.remove('open');
+    }
+});
+
 
         /* ================= LEETCODE-STYLE STREAK & HEATMAP ================= */
         async function loadStreak() {
