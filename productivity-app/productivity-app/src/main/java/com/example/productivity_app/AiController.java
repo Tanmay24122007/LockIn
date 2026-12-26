@@ -64,7 +64,11 @@ public class AiController {
 
     @SuppressWarnings("rawtypes")
     private String callGemini(String prompt) {
-        String url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + apiKey;
+        if (apiKey == null || apiKey.trim().isEmpty()) {
+            return "API Error: GEMINI_API_KEY is empty. Restart VS Code after running setx.";
+        }
+
+        String url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent";
 
         Map<String, Object> requestBody = Map.of(
             "contents", List.of(
@@ -76,6 +80,7 @@ public class AiController {
             Map response = restClient.post()
                     .uri(url)
                     .header("Content-Type", "application/json")
+                    .header("x-goog-api-key", apiKey.trim())
                     .body(requestBody)
                     .retrieve()
                     .body(Map.class);
