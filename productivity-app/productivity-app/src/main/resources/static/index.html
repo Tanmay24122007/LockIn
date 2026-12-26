@@ -10,6 +10,104 @@
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
     <style>
+        /* LeetCode-Style Streak Card */
+        .lc-streak-card {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 14px;
+            padding: 20px;
+            margin: 0 0 28px 0;
+            color: #e6edf3;
+        }
+        .lc-stats-row {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-bottom: 18px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid #21262d;
+        }
+        .lc-stat-box {
+            display: flex;
+            flex-direction: column;
+        }
+        .lc-stat-label {
+            font-size: 12px;
+            color: #8b949e;
+        }
+        .lc-stat-value {
+            font-size: 22px;
+            font-weight: 700;
+            color: #ffffff;
+        }
+        .lc-heatmap-wrap {
+            overflow-x: auto;
+            padding-bottom: 8px;
+        }
+        .lc-heatmap {
+            display: grid;
+            grid-template-rows: repeat(7, 13px);
+            grid-auto-flow: column;
+            gap: 4px;
+            width: max-content;
+        }
+        .lc-cell {
+            width: 13px;
+            height: 13px;
+            border-radius: 3px;
+            background: #21262d;
+            transition: transform 0.15s ease;
+        }
+        .lc-cell:hover {
+            transform: scale(1.25);
+            outline: 1px solid #ffffff;
+        }
+        /* 4 Shades of LeetCode Green based on study minutes */
+        .lc-lvl-1 { background: #0e4429; } /* 1 - 29 mins */
+        .lc-lvl-2 { background: #006d32; } /* 30 - 59 mins */
+        .lc-lvl-3 { background: #26a641; } /* 60 - 119 mins */
+        .lc-lvl-4 { background: #39d353; } /* 120+ mins */
+
+        /* Hexagonal Milestone Badges */
+        .lc-badges-row {
+            display: flex;
+            gap: 14px;
+            flex-wrap: wrap;
+            margin-top: 18px;
+            padding-top: 14px;
+            border-top: 1px solid #21262d;
+        }
+        .lc-badge {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #0d1117;
+            border: 1px solid #30363d;
+            padding: 8px 12px;
+            border-radius: 10px;
+            opacity: 0.35;
+            filter: grayscale(100%);
+        }
+        .lc-badge.unlocked {
+            opacity: 1;
+            filter: none;
+            border-color: #f59e0b;
+            box-shadow: 0 0 12px rgba(245, 158, 11, 0.2);
+        }
+        .lc-hex {
+            width: 36px;
+            height: 40px;
+            clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+            background: linear-gradient(135deg, #f59e0b, #ef4444);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 12px;
+            color: #fff;
+        }
+
         :root {
             color-scheme: dark;
             --bg: #050507;
@@ -262,7 +360,7 @@
             position: relative;
             padding: 72px 0 56px;
             border-bottom: 1px solid var(--border);
-            margin-bottom: 52px;
+            margin-bottom: 36px;
         }
 
         .watermark {
@@ -985,7 +1083,7 @@
             <a href="#timetable" onclick="closeAiHelp()">Timetable</a>
         </div>
         <div class="nav-right" id="navRight" style="display: none;">
-            <span class="user-pill" id="streakBadge" style="background: rgba(249, 115, 22, 0.15); color: #fb923c; border: 1px solid rgba(249, 115, 22, 0.35);">🔥 0d</span
+            <span class="user-pill" id="streakBadge" style="background: rgba(249, 115, 22, 0.15); color: #fb923c; border: 1px solid rgba(249, 115, 22, 0.35);">🔥 0d</span>
             <button class="ai-help-trigger" onclick="openAiHelp()">
                 <span class="ai-orb">✦</span>
                 <span>AI Help</span>
@@ -1009,12 +1107,9 @@
                 <input type="password" id="authPassword" placeholder="Password (min 4 chars)" required>
                 <button type="submit" id="authSubmitBtn" class="pill-btn" style="width: 100%; padding: 12px;">Sign In</button>
             </form>
-                        </form>
             <button type="button" class="pill-btn ghost-btn" onclick="continueAsGuest()" style="width: 100%; padding: 12px; margin-top: 10px;">
                 Continue as Guest
             </button>
-            <div id="authError"></div>
-
             <div id="authError"></div>
         </div>
 
@@ -1039,6 +1134,30 @@
                     </div>
                 </div>
             </section>
+
+            <!-- LEETCODE-STYLE STUDY STREAK CARD -->
+            <div class="lc-streak-card">
+                <div class="lc-stats-row">
+                    <div class="lc-stat-box">
+                        <span class="lc-stat-label">Current Streak</span>
+                        <span class="lc-stat-value" id="lcCurrentStreak">🔥 0 days</span>
+                    </div>
+                    <div class="lc-stat-box">
+                        <span class="lc-stat-label">Max Streak</span>
+                        <span class="lc-stat-value" id="lcMaxStreak">🏆 0 days</span>
+                    </div>
+                    <div class="lc-stat-box">
+                        <span class="lc-stat-label">Total Active Days</span>
+                        <span class="lc-stat-value" id="lcActiveDays">📅 0</span>
+                    </div>
+                </div>
+
+                <div class="lc-heatmap-wrap">
+                    <div class="lc-heatmap" id="lcHeatmap"></div>
+                </div>
+
+                <div class="lc-badges-row" id="lcBadges"></div>
+            </div>
 
             <div class="module-grid">
                 <!-- 01. Study Analytics -->
@@ -1418,6 +1537,7 @@
             document.getElementById("displayUsername").textContent = username;
             loadTasks();
             loadStudyChart();
+            loadStreak();
             loadTimetable();
             initVoicePeer(username);
         }
@@ -1464,6 +1584,88 @@
         async function logout() {
             await fetch("/api/auth/logout", { method: "POST" });
             showAuth();
+        }
+
+        async function continueAsGuest() {
+            try {
+                const res = await fetch('/api/auth/guest', { method: 'POST' });
+                const data = await res.json();
+                if (data.success) {
+                    location.reload();
+                }
+            } catch (err) {
+                alert('Could not start guest session. Try again.');
+            }
+        }
+
+        /* ================= LEETCODE-STYLE STREAK & HEATMAP ================= */
+        async function loadStreak() {
+            try {
+                const res = await fetch('/api/study-logs/streak');
+                if (!res.ok) return;
+                const data = await res.json();
+
+                // Update navbar pill
+                const navBadge = document.getElementById('streakBadge');
+                if (navBadge) {
+                    navBadge.textContent = `🔥 ${data.currentStreak}d`;
+                    navBadge.title = data.studiedToday
+                        ? 'Locked in today!'
+                        : 'Log a study session today to keep your streak alive!';
+                }
+
+                // Update top stats
+                document.getElementById('lcCurrentStreak').textContent = `🔥 ${data.currentStreak} days`;
+                document.getElementById('lcMaxStreak').textContent = `🏆 ${data.maxStreak} days`;
+                document.getElementById('lcActiveDays').textContent = `📅 ${data.totalActiveDays}`;
+
+                // Render last 182 days (26 weeks) heatmap
+                const heatmap = document.getElementById('lcHeatmap');
+                heatmap.innerHTML = '';
+                const dailyMinutes = data.dailyMinutes || {};
+                const today = new Date();
+
+                for (let i = 181; i >= 0; i--) {
+                    const d = new Date(today);
+                    d.setDate(today.getDate() - i);
+                    const dateStr = d.toISOString().split('T')[0];
+                    const mins = dailyMinutes[dateStr] || 0;
+
+                    const cell = document.createElement('div');
+                    cell.className = 'lc-cell';
+                    if (mins >= 120) cell.classList.add('lc-lvl-4');
+                    else if (mins >= 60) cell.classList.add('lc-lvl-3');
+                    else if (mins >= 30) cell.classList.add('lc-lvl-2');
+                    else if (mins > 0) cell.classList.add('lc-lvl-1');
+
+                    cell.title = `${dateStr}: ${mins} mins studied`;
+                    heatmap.appendChild(cell);
+                }
+
+                // Render Hexagonal Milestone Badges
+                const milestones = [
+                    { days: 7, title: '7 Days', sub: 'Weekly Warrior' },
+                    { days: 30, title: '30 Days', sub: 'Monthly LockIn' },
+                    { days: 50, title: '50 Days', sub: 'Half Century' },
+                    { days: 100, title: '100 Days', sub: 'Centurion' }
+                ];
+
+                const badgesDiv = document.getElementById('lcBadges');
+                badgesDiv.innerHTML = milestones.map(m => {
+                    const unlocked = data.totalActiveDays >= m.days;
+                    return `
+                        <div class="lc-badge ${unlocked ? 'unlocked' : ''}">
+                            <div class="lc-hex">${m.days}d</div>
+                            <div>
+                                <div style="font-weight:600; font-size:13px;">${m.title} Badge</div>
+                                <div style="font-size:11px; color:#8b949e;">${unlocked ? 'Unlocked!' : `${m.days - data.totalActiveDays} days left`}</div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } catch (err) {
+                console.error('Streak load error:', err);
+            }
         }
 
         /* ================= APP LOGIC & CHARTS ================= */
@@ -1587,11 +1789,13 @@
             });
             e.target.reset();
             loadStudyChart();
+            loadStreak();
         });
 
         async function deleteStudyLog(id) {
             await fetch(`/api/study-logs/${id}`, { method: "DELETE" });
             loadStudyChart();
+            loadStreak();
         }
 
         /* Live Study Timer */
@@ -2135,37 +2339,6 @@
         });
 
         checkSession();
-        async function continueAsGuest() {
-async function loadStreak() {
-    try {
-        // Match this URL to the @RequestMapping in StudyLogController.java
-        const res = await fetch('/api/study-logs/streak');
-        if (!res.ok) return;
-        const data = await res.json();
-        const badge = document.getElementById('streakBadge');
-        if (badge) {
-            badge.textContent = `🔥 ${data.streak} day${data.streak === 1 ? '' : 's'}`;
-            badge.title = data.studiedToday
-                ? 'Locked in today!'
-                : 'Log a study session today to keep your streak alive!';
-        }
-    } catch (err) {
-        console.error('Streak error:', err);
-    }
-}
-
-
-    try {
-        const res = await fetch('/api/auth/guest', { method: 'POST' });
-        const data = await res.json();
-        if (data.success) {
-            location.reload();
-        }
-    } catch (err) {
-        alert('Could not start guest session. Try again.');
-    }
-}
-
     </script>
 </body>
 </html>
