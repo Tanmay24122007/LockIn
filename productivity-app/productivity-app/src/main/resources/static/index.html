@@ -452,7 +452,7 @@
         /* Modules */
         .module-grid {
             display: grid;
-            grid-template-columns: 1fr;
+            grid-template-columns: minmax(0, 1fr);
             gap: 28px;
         }
 
@@ -462,6 +462,9 @@
             border: 1px solid var(--border);
             border-radius: 18px;
             padding: 32px;
+            min-width: 0;
+            max-width: 100%;
+            overflow: hidden;
             transition: border-color 0.25s ease, background 0.25s ease;
         }
 
@@ -752,10 +755,57 @@
         .chat-input-row {
             display: flex;
             gap: 10px;
+            align-items: center;
         }
 
-        .chat-input-row input {
+        .chat-input-row input[type="text"] {
             flex: 1;
+        }
+
+        .ai-attach-btn {
+            padding: 10px 14px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.04);
+            color: #cbd5e1;
+            font-size: 16px;
+            cursor: pointer;
+            transition: border-color 0.2s, background 0.2s;
+            flex-shrink: 0;
+        }
+
+        .ai-attach-btn:hover {
+            border-color: var(--accent);
+            background: rgba(91, 84, 245, 0.14);
+            color: #fff;
+        }
+
+        .ai-image-preview {
+            display: none;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+            padding: 8px 12px;
+            border-radius: 12px;
+            background: rgba(91, 84, 245, 0.1);
+            border: 1px solid rgba(91, 84, 245, 0.35);
+            width: fit-content;
+        }
+
+        .ai-image-preview img {
+            height: 48px;
+            width: 48px;
+            object-fit: cover;
+            border-radius: 8px;
+        }
+
+        .msg img.chat-img {
+            max-width: 240px;
+            max-height: 220px;
+            border-radius: 10px;
+            display: block;
+            margin-bottom: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
         }
 
         footer {
@@ -1168,12 +1218,20 @@
             .hero-stats { gap: 22px; padding-top: 20px; }
             .stat-num { font-size: 22px; }
 
-            .card { padding: 18px; border-radius: 14px; }
+            .card { padding: 16px; border-radius: 14px; width: 100%; }
             .card-title { font-size: 18px; }
-            .study-controls { flex-direction: column; align-items: stretch; }
-            .timer-pill { justify-content: space-between; width: 100%; }
-            .charts-grid { grid-template-columns: 1fr; gap: 16px; }
-            .chart-box { padding: 14px; }
+            .study-controls { flex-direction: column; align-items: stretch; width: 100%; }
+            .timer-pill {
+                justify-content: space-between;
+                width: 100%;
+                padding: 8px 10px;
+                gap: 6px;
+                flex-wrap: wrap;
+            }
+            .timer-display { font-size: 14px; min-width: auto; }
+            .charts-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+            .chart-box { padding: 12px; min-width: 0; width: 100%; overflow: hidden; }
+            .chart-box canvas { max-width: 100% !important; }
 
             .task-row {
                 flex-direction: column;
@@ -1203,8 +1261,16 @@
                 padding-bottom: env(safe-area-inset-bottom);
             }
             .chill-tab {
-                padding: 12px 7px;
-                font-size: 11px;
+                top: auto;
+                bottom: max(16px, env(safe-area-inset-bottom));
+                right: 14px;
+                transform: none;
+                writing-mode: horizontal-tb;
+                padding: 10px 16px;
+                border-radius: 999px;
+                border-right: 1px solid rgba(255, 255, 255, 0.18);
+                font-size: 12px;
+                box-shadow: 0 6px 24px rgba(91, 84, 245, 0.55);
             }
             #snakeCanvas { max-width: 100%; height: auto; }
             .g2048-grid { grid-template-columns: repeat(4, 62px); gap: 6px; }
@@ -1424,8 +1490,15 @@
                         Hi! Ask me any B.Tech CSE doubt—Java, DSA, Discrete Math, or exam concepts—and I'll explain it clearly.
                     </div>
                 </div>
+                <div id="aiImagePreview" class="ai-image-preview">
+                    <img id="aiPreviewThumb" src="" alt="Attached doubt">
+                    <span id="aiPreviewName" style="font-size:12px; color:#cbd5e1; max-width:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
+                    <button type="button" class="pill-btn ghost-btn" onclick="clearAiImage()" style="padding:3px 8px; font-size:11px;">✕</button>
+                </div>
                 <form id="aiHelpForm" class="chat-input-row">
-                    <input type="text" id="aiQuestion" placeholder="Type your doubt (e.g., Explain Binary Search time complexity)..." required>
+                    <input type="file" id="aiImageInput" accept="image/*" style="display:none;" onchange="handleAiImageSelect(event)">
+                    <button type="button" class="ai-attach-btn" onclick="document.getElementById('aiImageInput').click()" title="Attach image of your doubt">📎</button>
+                    <input type="text" id="aiQuestion" placeholder="Type your doubt or attach a photo...">
                     <button type="submit" id="aiSendBtn" class="pill-btn">Ask AI</button>
                 </form>
             </div>
@@ -1637,18 +1710,60 @@
             document.getElementById("appSection").style.display = "block";
         }
 
+        let selectedAiImageBase64 = null;
+        let selectedAiImageMime = null;
+        let selectedAiImageDataUrl = null;
+
+        function handleAiImageSelect(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            if (file.size > 5 * 1024 * 1024) {
+                alert("Please choose an image smaller than 5MB.");
+                e.target.value = "";
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = () => {
+                selectedAiImageDataUrl = reader.result;
+                selectedAiImageMime = file.type || "image/jpeg";
+                selectedAiImageBase64 = reader.result.split(",")[1];
+                document.getElementById("aiPreviewThumb").src = selectedAiImageDataUrl;
+                document.getElementById("aiPreviewName").textContent = file.name;
+                document.getElementById("aiImagePreview").style.display = "flex";
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearAiImage() {
+            selectedAiImageBase64 = null;
+            selectedAiImageMime = null;
+            selectedAiImageDataUrl = null;
+            document.getElementById("aiImageInput").value = "";
+            document.getElementById("aiImagePreview").style.display = "none";
+        }
+
         document.getElementById("aiHelpForm").addEventListener("submit", async (e) => {
             e.preventDefault();
             const input = document.getElementById("aiQuestion");
             const question = input.value.trim();
-            if (!question) return;
+            if (!question && !selectedAiImageBase64) return;
 
             const messages = document.getElementById("chatMessages");
             const btn = document.getElementById("aiSendBtn");
 
             const userDiv = document.createElement("div");
             userDiv.className = "msg user";
-            userDiv.textContent = question;
+            if (selectedAiImageDataUrl) {
+                const img = document.createElement("img");
+                img.src = selectedAiImageDataUrl;
+                img.className = "chat-img";
+                userDiv.appendChild(img);
+            }
+            if (question) {
+                const textSpan = document.createElement("div");
+                textSpan.textContent = question;
+                userDiv.appendChild(textSpan);
+            }
             messages.appendChild(userDiv);
 
             const aiDiv = document.createElement("div");
@@ -1657,17 +1772,24 @@
             messages.appendChild(aiDiv);
             messages.scrollTop = messages.scrollHeight;
 
+            const payload = {
+                question: question || "Please solve or explain the problem shown in this image step by step.",
+                imageBase64: selectedAiImageBase64,
+                mimeType: selectedAiImageMime
+            };
+
             input.value = "";
+            clearAiImage();
             btn.disabled = true;
 
             try {
                 const res = await fetch("/api/ai/help", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ question })
+                    body: JSON.stringify(payload)
                 });
                 const data = await res.json();
-                aiDiv.innerHTML = marked.parse(data.result);
+                aiDiv.innerHTML = marked.parse(data.result || "No response received.");
             } catch (err) {
                 aiDiv.textContent = "Error connecting to AI Help backend.";
             } finally {
@@ -2485,7 +2607,7 @@
                     const idx = (direction === "LEFT" || direction === "RIGHT") ? i * 4 + j : j * 4 + i;
                     line.push(board2048[idx]);
                 }
-                if (direction === "RIGHT" || direction === "DOWN") line.reverse();
+                                if (direction === "RIGHT" || direction === "DOWN") line.reverse();
                 line = slideRow(line);
                 if (direction === "RIGHT" || direction === "DOWN") line.reverse();
                 for (let j = 0; j < 4; j++) {
