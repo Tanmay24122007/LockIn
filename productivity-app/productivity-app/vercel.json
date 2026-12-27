@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://lockin-production-48de3dc2.up.railway.app/api/:path*"
+    }
+  ]
+}
